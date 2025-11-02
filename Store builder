@@ -1,0 +1,112 @@
+# Create project
+npm create vite@latest ai-store-builder -- --template react-ts
+cd ai-store-builder
+
+# Install dependencies
+npm install react-router-dom @tanstack/react-query zustand axios
+npm install tailwindcss postcss autoprefixer
+npm install @shadcn/ui clsx lucide-react
+npm install react-helmet-async
+npm install stripe
+npm install openai 
+npx tailwindcss init -p 
+content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+theme: { extend: {} },
+plugins: [],
+npx shadcn-ui init 
+src/
+ ┣ api/
+ ┃ ┣ openai.ts           ← handles AI site generation
+ ┃ ┗ stripe.ts           ← mock/test Stripe calls
+ ┣ components/
+ ┃ ┣ builder/
+ ┃ ┣ catalog/
+ ┃ ┣ settings/
+ ┃ ┗ ui/
+ ┣ pages/
+ ┃ ┣ Onboarding.tsx
+ ┃ ┣ Builder.tsx
+ ┃ ┣ Storefront.tsx
+ ┃ ┣ Settings.tsx
+ ┃ ┣ Catalog.tsx
+ ┃ ┗ Orders.tsx
+ ┣ store/
+ ┃ ┣ useStore.ts         ← Zustand global state
+ ┣ utils/
+ ┃ ┗ mockData.ts         ← example products, mock analytics
+ ┣ App.tsx
+ ┣ main.tsx
+ ┗ index.css
+ import OpenAI from "openai";
+
+const client = new OpenAI({ apiKey: import.meta.env.VITE_OPENAI_KEY });
+
+export async function generateSite(brief: any) {
+  const response = await client.chat.completions.create({
+    model: "gpt-4o-mini",
+    temperature: 0.7,
+    max_tokens: 800,
+    messages: [
+      {
+        role: "system",
+        content: "You are a brand copywriter for e-commerce storefronts. Output concise copy with clear CTAs."
+      },
+      {
+        role: "user",
+        content: JSON.stringify(brief)
+      }
+    ]
+  });
+
+  return JSON.parse(response.choices[0].message?.content || "{}");
+} 
+import { create } from "zustand";
+
+interface Product {
+  id: string;
+  title: string;
+  priceCents: number;
+  sku: string;
+  stock: number;
+  imageUrl: string;
+  description: string;
+}
+
+interface StoreState {
+  storeName: string;
+  products: Product[];
+  theme: string;
+  siteData: any;
+  setStoreName: (name: string) => void;
+  setProducts: (p: Product[]) => void;
+  setSiteData: (d: any) => void;
+}
+
+export const useStore = create<StoreState>((set) => ({
+  storeName: "",
+  products: [],
+  theme: "Minimal",
+  siteData: null,
+  setStoreName: (storeName) => set({ storeName }),
+  setProducts: (products) => set({ products }),
+  setSiteData: (siteData) => set({ siteData }),
+}));
+
+export async function createTestPaymentIntent(amountCents: number) {
+  return {
+    client_secret: "mock_client_secret_" + Math.random().toString(36).substring(7),
+    amount: amountCents,
+  };
+}
+npm install json-server 
+{
+  "stores": [],
+  "products": [],
+  "orders": []
+}
+npx json-server --watch db.json --port 3001 
+<Helmet>
+  <title>{seo.title}</title>
+  <meta name="description" content={seo.description} />
+</Helmet>
+
